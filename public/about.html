@@ -219,9 +219,25 @@
   }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
-<style>section { scroll-margin-top: 24px; } body { margin: 0; }</style>
+<style>section { scroll-margin-top: 24px; } body { margin: 0; }
+  .topbar { max-width: 1040px; margin: 0 auto 32px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .back { color: var(--ink-2); text-decoration: none; font-weight: 600; font-size: 14px; }
+  .back:hover { color: var(--accent-ink); }
+  .lang { display: inline-flex; border: 1px solid var(--rule-2); border-radius: 999px; overflow: hidden; }
+  .lang button { background: none; border: 0; color: var(--ink-3); font: 600 12.5px var(--font-sans); padding: 6px 14px; cursor: pointer; }
+  .lang button + button { border-left: 1px solid var(--rule-2); }
+  .lang button.on { background: var(--accent); color: #fff; }
+</style>
 </head>
 <body>
+
+<div class="topbar">
+  <a class="back" href="/">← Syrve Menu</a>
+  <div class="lang" role="group" aria-label="Мова / Language">
+    <button type="button" data-lang="uk" title="Українська">UA</button>
+    <button type="button" data-lang="en" title="English">EN</button>
+  </div>
+</div>
 
 <div class="wrap">
 
@@ -389,6 +405,155 @@
   </footer>
 
 </div>
+
+<script>
+// UA / EN. Українська — у самій розмітці; англійська — словник «точний HTML елемента → переклад».
+// Мова спільна з головною сторінкою (той самий ключ localStorage).
+(() => {
+  const KEY = 'syrve-viewer:lang';
+  const EN = new Map([
+    // hero
+    [`Меню Syrve <span>за три кліки.</span>`, `Syrve menus <span>in three clicks.</span>`],
+    [`Сайт замість ланцюжка запитів у Postman. Вставляєте apiLogin або apiKey, обираєте меню й організацію і бачите зовнішнє меню як дерево JSON з пошуком. Стара номенклатура теж на місці. Токен, id організації і id меню сайт підставляє сам.`,
+     `A website instead of a chain of Postman requests. Paste an apiLogin or apiKey, pick a menu and an organization, and see the external menu as a searchable JSON tree. The old nomenclature is still there too. The site fills in the token, organization id and menu id for you.`],
+    [`Відкрити сайт →`, `Open the site →`],
+    [`README на GitHub`, `README on GitHub`],
+    // макет сайту
+    [`Отримати організації`, `Get organizations`],
+    [`✓ Токен v2 отримано · організацій: 2`, `✓ v2 token received · organizations: 2`],
+    [`Що показати`, `What to show`],
+    [`Номенклатура`, `Nomenclature`],
+    [`Основне меню`, `Main menu`],
+    [`зовнішнє меню · id 12058`, `external menu · id 12058`],
+    [`Організації (2)`, `Organizations (2)`],
+    [`Ресторан Центр`, `Central Restaurant`],
+    [`Кафе на Подолі`, `Podil Café`],
+    [`Ресторан Центр · Основне меню`, `Central Restaurant · Main menu`],
+    [`Копіювати`, `Copy`],
+    [`Завантажити`, `Download`],
+    [`рядків: <b>48 312</b>`, `lines: <b>48,312</b>`],
+    [`розмір: <b>1.27 MB</b>`, `size: <b>1.27 MB</b>`],
+    [`Пошук: <b>борщ</b> · знайдено 3`, `Search: <b>borscht</b> · 3 found`],
+    [`5 полів`, `5 fields`],
+    [`6 полів`, `6 fields`],
+    [`14 елем.`, `14 items`],
+    [`9 елем.`, `9 items`],
+    [`— Основне меню`, `— Main menu`],
+    [`— Холодні закуски`, `— Cold starters`],
+    [`— Перші страви`, `— Soups`],
+    [`— Основні страви`, `— Main courses`],
+    [`"Борщ український"`, `"Ukrainian borscht"`],
+    [`Приклад · дані вигадані`, `Example · made-up data`],
+    // було і стало
+    [`Було і стало`, `Before and after`],
+    [`Один і той самий результат`, `Same result`],
+    [`Сайт робить ті самі запити до Syrve, що й Postman, у тому самому порядку. Різниця в тому, хто копіює токен і id між ними.`,
+     `The site makes the same requests to Syrve as Postman, in the same order. The difference is who copies the token and ids between them.`],
+    [`Postman <span class="tag slow">4 запити вручну</span>`, `Postman <span class="tag slow">4 manual requests</span>`],
+    [`apiKey, appId, clientSecret → копіюєте token`, `apiKey, appId, clientSecret → copy the token`],
+    [`Bearer token → копіюєте id меню`, `Bearer token → copy the menu id`],
+    [`Bearer token → копіюєте id організації`, `Bearer token → copy the organization id`],
+    [`вставляєте externalMenuId, organizationIds, version 3`, `paste externalMenuId, organizationIds, version 3`],
+    [`Токен живе близько години, потім усе спочатку.`, `The token lives about an hour, then you start over.`],
+    [`Syrve Menu <span class="tag fast">3 кліки</span>`, `Syrve Menu <span class="tag fast">3 clicks</span>`],
+    [`Вставити <b>apiLogin</b> (V1) або <b>apiKey</b> (V2) і натиснути <b>Отримати організації</b>.`,
+     `Paste an <b>apiLogin</b> (V1) or <b>apiKey</b> (V2) and click <b>Get organizations</b>.`],
+    [`У блоці <b>Що показати</b> обрати номенклатуру або потрібне зовнішнє меню.`,
+     `In <b>What to show</b>, pick the nomenclature or the external menu you need.`],
+    [`Клікнути на <b>організацію</b>. Дані відкриються праворуч.`, `Click an <b>organization</b>. The data opens on the right.`],
+    [`Токен сайт отримує і оновлює сам. Організації й меню можна перемикати без повторного входу.`,
+     `The site gets and refreshes the token itself. Switch organizations and menus without signing in again.`],
+    // що вміє
+    [`Що вміє`, `Features`],
+    [`Усе, за чим ходили в Postman`, `Everything you used Postman for`],
+    [`Вхід через V1 і V2`, `Sign in with V1 or V2`],
+    [`V1 приймає apiLogin. Для V2 достатньо apiKey: appId і clientSecret застосунку вже збережені на сервері, за потреби їх можна ввести вручну.`,
+     `V1 takes an apiLogin. For V2 an apiKey is enough: the application's appId and clientSecret are already stored on the server, and you can enter them manually if needed.`],
+    [`Групи, товари, категорії, розміри і revision, як у відповіді Syrve. Клік на іншу організацію одразу перезавантажує дані.`,
+     `Groups, products, categories, sizes and revision, exactly as Syrve returns them. Clicking another organization reloads the data right away.`],
+    [`Зовнішні меню`, `External menus`],
+    [`Список меню підтягується сам. Обираєте меню й організацію, version 3 підставляється автоматично. Цінова категорія з'являється, якщо вона є в акаунті.`,
+     `The menu list loads by itself. Pick a menu and an organization, and version 3 is filled in automatically. A price category picker appears if the account has any.`],
+    [`пошук`, `search`],
+    [`Дерево і пошук`, `Tree and search`],
+    [`Пошук іде по ключах і значеннях: назва, id, артикул. Біля збігу видно, до якого товару він належить, а клік розгортає дерево до цього місця.`,
+     `Search covers keys and values: name, id, SKU. Each match shows which product it belongs to, and clicking it expands the tree to that spot.`],
+    [`рядків · розмір`, `lines · size`],
+    [`Лічильники`, `Counters`],
+    [`Кількість елементів у кожному масиві, рядків як у Postman у режимі Pretty, і розмір відповіді. Зручно звіряти з тим, що бачить клієнт.`,
+     `Item count for every array, line count as in Postman's Pretty view, and response size. Handy for checking against what the client sees.`],
+    [`копіювати · завантажити`, `copy · download`],
+    [`JSON у один клік`, `JSON in one click`],
+    [`Скопіювати всю відповідь або завантажити файлом. Окремі кнопки JSON показують сирі відповіді організацій і списку меню.`,
+     `Copy the whole response or download it as a file. Separate JSON buttons show the raw organizations and menu list responses.`],
+    // перевірка ключа
+    [`Перевірка ключа`, `Key check`],
+    [`Видно, чи ключ живий`, `See whether a key works`],
+    [`Сайт зручно відкривати, навіть коли потрібно просто перевірити ключ клієнта. Якщо Syrve відмовив, видно код, пояснення українською, оригінальний текст і correlationId для підтримки Syrve.`,
+     `The site is handy even when you only need to check a client's key. If Syrve refuses, you see the code, a plain-language explanation, the original text and the correlationId for Syrve support.`],
+    [`Код`, `Code`],
+    [`Що означає`, `Meaning`],
+    [`Що робити`, `What to do`],
+    [`Ключ активний`, `Key is active`],
+    [`Зелена плашка з кількістю організацій.`, `A green bar with the number of organizations.`],
+    [`apiLogin не знайдено або вимкнений`, `apiLogin not found or disabled`],
+    [`Перевірити ключ у клієнта. Для V2: apiKey, appId або clientSecret.`, `Check the key with the client. For V2: apiKey, appId or clientSecret.`],
+    [`Ліцензія Cloud API закінчилась`, `Cloud API license expired`],
+    [`Ключ правильний, але клієнту потрібно продовжити ліцензію в Syrve.`, `The key is correct, but the client needs to renew the license in Syrve.`],
+    [`Забагато запитів`, `Too many requests`],
+    [`Почекати хвилину і повторити.`, `Wait a minute and try again.`],
+    [`Syrve тимчасово недоступний`, `Syrve is temporarily unavailable`],
+    [`Повторити пізніше. Якщо не минає, передати correlationId у Syrve.`, `Try again later. If it persists, send the correlationId to Syrve.`],
+    [`Біля кожної помилки є кнопка, щоб скопіювати correlationId.`, `Every error has a button to copy the correlationId.`],
+    // корисно знати
+    [`Корисно знати`, `Good to know`],
+    [`Коротко про надійність`, `Reliability in brief`],
+    [`1,2 млн рядків`, `1.2M lines`],
+    [`Перевірено на відповіді 18 МБ: відкривається за долі секунди, дерево малюється порціями.`,
+     `Tested on an 18 MB response: it opens in a fraction of a second, and the tree renders in chunks.`],
+    [`Ключі не зберігаються`, `Keys are not stored`],
+    [`apiLogin і apiKey не записуються на сервері. Браузер пам'ятає лише ваші останні 10 для підказки.`,
+     `apiLogin and apiKey are never saved on the server. Your browser only remembers your last 10 as suggestions.`],
+    [`Працює 24/7`, `Runs 24/7`],
+    [`Сайт крутиться на Railway і не залежить від нічийого ноутбука. Оновлення приходять автоматично з GitHub.`,
+     `The site runs on Railway and doesn't depend on anyone's laptop. Updates deploy automatically from GitHub.`],
+    // футер
+    [`Бачите, що чогось не вистачає, або дані не збігаються з Postman? Напишіть, що саме відкривали, і це допрацюємо. Можу показати наживо в Discord: <b class="discord">Dolonin</b>`,
+     `Missing something, or the data doesn't match Postman? Tell me what you opened and I'll improve it. Happy to demo it live on Discord: <b class="discord">Dolonin</b>`],
+  ]);
+  const SEL = 'h1, h2, h3, h4, p, a.btn, .kicker, .note, .ep, .what, .how, [role=columnheader], .errs-foot, .fact b, .fact span, '
+    + '.tool, .run, .okline, .item b, .item small, .chip, .search, .tree .m, .tree .s, .example, .clicks li > span:last-child';
+  const ATTRS = [['.window', 'aria-label', 'What the site looks like'], ['.errs', 'aria-label', 'Syrve responses']];
+
+  const wrap = document.querySelector('.wrap');
+  const uaHtml = wrap.innerHTML;
+
+  function apply(lang) {
+    wrap.innerHTML = uaHtml;
+    if (lang === 'en') {
+      for (const e of wrap.querySelectorAll(SEL)) {
+        const en = EN.get(e.innerHTML.trim());
+        if (en !== undefined) e.innerHTML = en;
+      }
+      for (const [sel, attr, val] of ATTRS) wrap.querySelector(sel)?.setAttribute(attr, val);
+    }
+    document.documentElement.lang = lang === 'en' ? 'en' : 'uk';
+    document.title = lang === 'en' ? 'Syrve Menu — about' : 'Syrve Menu — про сайт';
+    for (const b of document.querySelectorAll('.lang button')) b.classList.toggle('on', b.dataset.lang === lang);
+  }
+
+  let lang = 'uk';
+  try { lang = localStorage.getItem(KEY) === 'en' ? 'en' : 'uk'; } catch {}
+  apply(lang);
+  for (const b of document.querySelectorAll('.lang button')) {
+    b.addEventListener('click', () => {
+      lang = b.dataset.lang === 'en' ? 'en' : 'uk';
+      try { localStorage.setItem(KEY, lang); } catch {}
+      apply(lang);
+    });
+  }
+})();
+</script>
 
 </body>
 </html>
