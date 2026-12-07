@@ -250,6 +250,34 @@ const routes = {
     }
     return withToken(auth, (token) => syrvePost('/menu/by_id', payload, token, SYRVE_API_2));
   },
+
+  // Додаткові ендпоінти для однієї організації: термінали, стоп-листи, знижки, столи
+  'POST /api/extra': async (body) => {
+    const auth = readAuth(body);
+    const organizationId = requireString(body.organizationId, 'organizationId');
+    const organizationIds = [organizationId];
+    const kind = String(body.kind || '');
+    return withToken(auth, async (token) => {
+      switch (kind) {
+        case 'terminals':
+          return syrvePost('/terminal_groups', { organizationIds, includeDisabled: true }, token);
+        case 'stopLists':
+          return syrvePost('/stop_lists', { organizationIds }, token);
+        case 'discounts':
+          return syrvePost('/discounts', { organizationIds }, token);
+        case 'tables': {
+          // Столи запитуються по терміналах, тож спершу беремо id груп терміналів організації
+          const tg = JSON.parse(await syrvePost('/terminal_groups', { organizationIds, includeDisabled: true }, token));
+          const ids = [...(tg.terminalGroups || []), ...(tg.terminalGroupsInSleep || [])]
+            .flatMap((g) => g.items || []).map((t) => t.id).filter(Boolean);
+          if (!ids.length) throw new SyrveError(404, 'У цієї організації немає груп терміналів');
+          return syrvePost('/reserve/available_restaurant_sections', { terminalGroupIds: [...new Set(ids)], returnSchema: false }, token);
+        }
+        default:
+          throw new SyrveError(400, `Невідомий тип запиту: ${kind}`);
+      }
+    });
+  },
 };
 
 const server = http.createServer(async (req, res) => {

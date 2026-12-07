@@ -112,9 +112,22 @@
   .seg button.active { background: var(--accent); color: #fff; }
   .v2-fields label.field { margin-top: 8px; }
   #sourcesBox { padding: 10px 12px; }
-  .sources { margin-top: 6px; display: flex; flex-direction: column; gap: 2px; max-height: 30vh; overflow: auto; }
+  .sources { margin-top: 6px; display: flex; flex-direction: column; gap: 2px; max-height: 40vh; overflow: auto; min-height: 0; flex: 1 1 auto; }
+  /* Блок «Що показати» стискається першим, щоб список організацій лишався видимим */
+  #sourcesBox:not(.hidden) { display: flex; flex-direction: column; flex: 0 1 auto; min-height: 150px; }
+  .side .orgs { min-height: 170px; }
   .sources .org { padding: 6px 10px; }
   .sources .org .id { font-size: 11px; }
+  .sources details.extras { margin-top: 6px; border-top: 1px solid var(--border); padding-top: 6px; }
+  .sources details.extras > summary {
+    cursor: pointer; list-style: none; padding: 6px 10px; border-radius: 10px;
+    font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted);
+  }
+  .sources details.extras > summary::-webkit-details-marker { display: none; }
+  .sources details.extras > summary::before { content: '▸'; display: inline-block; width: 14px; color: var(--accent); }
+  .sources details.extras[open] > summary::before { content: '▾'; }
+  .sources details.extras > summary:hover { color: var(--text); background: var(--accent-weak); }
+  .sources details.extras > .org { margin-top: 2px; }
   #priceCatWrap { margin-top: 8px; }
   #menusError { margin-top: 8px; }
   input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
@@ -380,6 +393,8 @@
       noName: '(без назви)', copyId: 'Копіювати id', idCopied: 'id скопійовано', orgsRaw: 'Організації (сира відповідь)',
       nomenclature: 'Номенклатура', loadingMenus: 'Завантажую зовнішні меню…', extMenu: 'зовнішнє меню · id {id}',
       noMenus: 'Зовнішніх меню немає', menusRaw: 'Зовнішні меню (сира відповідь)',
+      extraGroup: 'Інші ендпоінти', exTerminals: 'Термінали (Branch id)', exStopLists: 'Стоп-листи', exDiscounts: 'Знижки', exTables: 'Столи (зали)',
+      gettingData: 'Отримую дані…',
       gettingMenu: 'Отримую меню…', gettingNom: 'Отримую номенклатуру…', mayTake: 'для великих закладів це може зайняти до хвилини',
       notJson: 'Відповідь не є коректним JSON', lines: 'рядків', size: 'розмір',
       items: '{n} елем.', fields: '{n} полів', showMore: 'Показати ще {a} (залишилось {b})', jsonCopied: 'JSON скопійовано',
@@ -411,6 +426,8 @@
       noName: '(no name)', copyId: 'Copy id', idCopied: 'id copied', orgsRaw: 'Organizations (raw response)',
       nomenclature: 'Nomenclature', loadingMenus: 'Loading external menus…', extMenu: 'external menu · id {id}',
       noMenus: 'No external menus', menusRaw: 'External menus (raw response)',
+      extraGroup: 'Other endpoints', exTerminals: 'Terminal groups (Branch id)', exStopLists: 'Stop lists', exDiscounts: 'Discounts', exTables: 'Tables (sections)',
+      gettingData: 'Loading data…',
       gettingMenu: 'Loading menu…', gettingNom: 'Loading nomenclature…', mayTake: 'for large venues this can take up to a minute',
       notJson: 'The response is not valid JSON', lines: 'lines', size: 'size',
       items: '{n} items', fields: '{n} fields', showMore: 'Show {a} more ({b} left)', jsonCopied: 'JSON copied',
@@ -728,27 +745,46 @@
     renderSources(false);
   }
 
+  // Додаткові ендпоінти (у розгортному блоці «Інші ендпоінти»)
+  const EXTRAS = [
+    { kind: 'terminals', key: 'exTerminals', path: '/api/1/terminal_groups' },
+    { kind: 'stopLists', key: 'exStopLists', path: '/api/1/stop_lists' },
+    { kind: 'discounts', key: 'exDiscounts', path: '/api/1/discounts' },
+    { kind: 'tables', key: 'exTables', path: '/api/1/reserve/available_restaurant_sections' },
+  ];
+  const EXTRAS_OPEN_KEY = 'syrve-viewer:extrasOpen';
+  const sourceLabel = (src) => (src.type === 'menu' ? src.name : src.type === 'extra' ? t(src.key) : t('nomenclature'));
+
   function renderSources(loading) {
     const box = $('sources');
     box.innerHTML = '';
-    const add = (source, title, sub) => {
+    const add = (parent, source, title, sub) => {
       const item = el('div', 'org');
       const active = state.source.type === source.type && state.source.id === source.id;
       item.classList.toggle('active', active);
       item.appendChild(el('div', 'name', title));
       if (sub) item.appendChild(el('div', 'id', sub));
       item.addEventListener('click', () => { state.source = source; renderSources(false); loadSelected(); });
-      box.appendChild(item);
+      parent.appendChild(item);
     };
-    add({ type: 'nomenclature' }, t('nomenclature'), '/api/1/nomenclature');
+    add(box, { type: 'nomenclature' }, t('nomenclature'), '/api/1/nomenclature');
     if (loading) {
       box.appendChild(el('div', 'muted', t('loadingMenus')));
-      return;
+    } else {
+      for (const m of state.menus) add(box, { type: 'menu', id: String(m.id), name: m.name }, m.name || t('noName'), t('extMenu', { id: m.id }));
+      if (!state.menus.length && $('menusError').classList.contains('hidden')) {
+        box.appendChild(el('div', 'muted', t('noMenus')));
+      }
     }
-    for (const m of state.menus) add({ type: 'menu', id: String(m.id), name: m.name }, m.name || t('noName'), t('extMenu', { id: m.id }));
-    if (!state.menus.length && $('menusError').classList.contains('hidden')) {
-      box.appendChild(el('div', 'muted', t('noMenus')));
-    }
+
+    const det = el('details', 'extras');
+    let open = false;
+    try { open = localStorage.getItem(EXTRAS_OPEN_KEY) === '1'; } catch {}
+    det.open = open || state.source.type === 'extra';
+    det.appendChild(el('summary', '', t('extraGroup')));
+    det.addEventListener('toggle', () => { try { localStorage.setItem(EXTRAS_OPEN_KEY, det.open ? '1' : '0'); } catch {} });
+    for (const x of EXTRAS) add(det, { type: 'extra', id: x.kind, key: x.key }, t(x.key), x.path);
+    box.appendChild(det);
   }
 
   $('menusJsonBtn').addEventListener('click', () => {
@@ -767,7 +803,7 @@
     if (!org) {
       setActiveOrg(null);
       setViewerEnabled(false);
-      setTitle(() => (src.type === 'menu' ? t('menuPickOrg', { name: src.name }) : t('pickOrg')), true);
+      setTitle(() => (src.type === 'nomenclature' ? t('pickOrg') : t('menuPickOrg', { name: sourceLabel(src) })), true);
       state.data = null;
       $('chips').innerHTML = '';
       $('results').classList.add('hidden');
@@ -775,25 +811,30 @@
       return;
     }
     const isMenu = src.type === 'menu';
+    const isExtra = src.type === 'extra';
     const orgName = org.name || org.id;
-    const title = isMenu ? `${orgName} · ${src.name}` : orgName;
+    const titleFn = () => (src.type === 'nomenclature' ? orgName : `${orgName} · ${sourceLabel(src)}`);
     setActiveOrg(org.id);
     setViewerEnabled(false);
-    setTitle(() => title, false);
+    setTitle(titleFn, false);
     state.data = null;
     $('chips').innerHTML = '';
     $('results').classList.add('hidden');
     $('tree').innerHTML = '<div class="loading"><span class="spinner"></span></div>';
-    $('tree').firstChild.append(`${isMenu ? t('gettingMenu') : t('gettingNom')} ${t('mayTake')}`);
+    $('tree').firstChild.append(isExtra ? t('gettingData') : `${isMenu ? t('gettingMenu') : t('gettingNom')} ${t('mayTake')}`);
 
     try {
       const raw = isMenu
         ? await api('/api/menu', { ...state.auth, externalMenuId: src.id, organizationId: org.id, version: MENU_VERSION, priceCategoryId: $('priceCat').value || undefined })
-        : await api('/api/nomenclature', { ...state.auth, organizationId: org.id, startRevision: 0 });
+        : isExtra
+          ? await api('/api/extra', { ...state.auth, kind: src.id, organizationId: org.id })
+          : await api('/api/nomenclature', { ...state.auth, organizationId: org.id, startRevision: 0 });
       if (seq !== state.requestSeq) return; // користувач вже обрав інше
       const safe = (s) => String(s).replace(/[\\/:*?"<>|]+/g, '_');
-      const fileName = isMenu ? `menu_${safe(src.name || src.id)}_${safe(orgName)}.json` : `nomenclature_${safe(orgName)}.json`;
-      showJson(raw, () => title, fileName);
+      const fileName = isMenu ? `menu_${safe(src.name || src.id)}_${safe(orgName)}.json`
+        : isExtra ? `${src.id}_${safe(orgName)}.json`
+        : `nomenclature_${safe(orgName)}.json`;
+      showJson(raw, titleFn, fileName);
     } catch (err) {
       if (seq !== state.requestSeq) return;
       $('tree').innerHTML = '';
