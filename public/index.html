@@ -393,7 +393,7 @@
       noName: '(без назви)', copyId: 'Копіювати id', idCopied: 'id скопійовано', orgsRaw: 'Організації (сира відповідь)',
       nomenclature: 'Номенклатура', loadingMenus: 'Завантажую зовнішні меню…', extMenu: 'зовнішнє меню · id {id}',
       noMenus: 'Зовнішніх меню немає', menusRaw: 'Зовнішні меню (сира відповідь)',
-      extraGroup: 'Інші ендпоінти', exTerminals: 'Термінали (Branch id)', exStopLists: 'Стоп-листи', exDiscounts: 'Знижки', exTables: 'Столи (зали)',
+      extraGroup: 'Інші ендпоінти', exTerminals: 'Термінали (Branch id)', exStopLists: 'Стоп-листи', exDiscounts: 'Знижки', exPaymentTypes: 'Типи оплат', exTables: 'Столи (зали)',
       gettingData: 'Отримую дані…',
       gettingMenu: 'Отримую меню…', gettingNom: 'Отримую номенклатуру…', mayTake: 'для великих закладів це може зайняти до хвилини',
       notJson: 'Відповідь не є коректним JSON', lines: 'рядків', size: 'розмір',
@@ -426,7 +426,7 @@
       noName: '(no name)', copyId: 'Copy id', idCopied: 'id copied', orgsRaw: 'Organizations (raw response)',
       nomenclature: 'Nomenclature', loadingMenus: 'Loading external menus…', extMenu: 'external menu · id {id}',
       noMenus: 'No external menus', menusRaw: 'External menus (raw response)',
-      extraGroup: 'Other endpoints', exTerminals: 'Terminal groups (Branch id)', exStopLists: 'Stop lists', exDiscounts: 'Discounts', exTables: 'Tables (sections)',
+      extraGroup: 'Other endpoints', exTerminals: 'Terminal groups (Branch id)', exStopLists: 'Stop lists', exDiscounts: 'Discounts', exPaymentTypes: 'Payment types', exTables: 'Tables (sections)',
       gettingData: 'Loading data…',
       gettingMenu: 'Loading menu…', gettingNom: 'Loading nomenclature…', mayTake: 'for large venues this can take up to a minute',
       notJson: 'The response is not valid JSON', lines: 'lines', size: 'size',
@@ -750,6 +750,7 @@
     { kind: 'terminals', key: 'exTerminals', path: '/api/1/terminal_groups' },
     { kind: 'stopLists', key: 'exStopLists', path: '/api/1/stop_lists' },
     { kind: 'discounts', key: 'exDiscounts', path: '/api/1/discounts' },
+    { kind: 'paymentTypes', key: 'exPaymentTypes', path: '/api/1/payment_types' },
     { kind: 'tables', key: 'exTables', path: '/api/1/reserve/available_restaurant_sections' },
   ];
   const EXTRAS_OPEN_KEY = 'syrve-viewer:extrasOpen';

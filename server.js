@@ -251,7 +251,7 @@ const routes = {
     return withToken(auth, (token) => syrvePost('/menu/by_id', payload, token, SYRVE_API_2));
   },
 
-  // Додаткові ендпоінти для однієї організації: термінали, стоп-листи, знижки, столи
+  // Додаткові ендпоінти для однієї організації: термінали, стоп-листи, знижки, типи оплат, столи
   'POST /api/extra': async (body) => {
     const auth = readAuth(body);
     const organizationId = requireString(body.organizationId, 'organizationId');
@@ -265,6 +265,8 @@ const routes = {
           return syrvePost('/stop_lists', { organizationIds }, token);
         case 'discounts':
           return syrvePost('/discounts', { organizationIds }, token);
+        case 'paymentTypes':
+          return syrvePost('/payment_types', { organizationIds }, token);
         case 'tables': {
           // Столи запитуються по терміналах, тож спершу беремо id груп терміналів організації
           const tg = JSON.parse(await syrvePost('/terminal_groups', { organizationIds, includeDisabled: true }, token));

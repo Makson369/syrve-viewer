@@ -230,9 +230,12 @@
   .lang button { background: none; border: 0; color: var(--ink-3); font: 600 12.5px var(--font-sans); padding: 6px 14px; cursor: pointer; }
   .lang button + button { border-left: 1px solid var(--rule-2); }
   .lang button.on { background: var(--accent); color: #fff; }
-  .eps { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+  /* 5 карток: 3 у першому ряду, 2 ширші в другому — без «самотньої» картки */
+  .eps { display: grid; grid-template-columns: repeat(6, 1fr); gap: 14px; }
+  .eps .card { grid-column: span 2; }
+  .eps .card:nth-child(n+4) { grid-column: span 3; }
   .eps .ep { word-break: break-all; }
-  @media (max-width: 860px) { .eps { grid-template-columns: 1fr; } }
+  @media (max-width: 860px) { .eps { grid-template-columns: 1fr; } .eps .card, .eps .card:nth-child(n+4) { grid-column: auto; } }
 </style>
 </head>
 <body>
@@ -376,7 +379,7 @@
   <section id="endpoints">
     <div class="head">
       <span class="kicker">Інші ендпоінти</span>
-      <h2>Термінали, стоп-листи, знижки, столи</h2>
+      <h2>Термінали, стоп-листи, знижки, оплати, столи</h2>
       <p class="sub">Під списком меню є розгортний блок «Інші ендпоінти». Обираєте пункт, клікаєте організацію, і відповідь Syrve відкривається тим самим деревом з пошуком.</p>
     </div>
     <div class="eps">
@@ -394,6 +397,11 @@
         <span class="ep">/api/1/discounts</span>
         <h3>Знижки</h3>
         <p>Усі знижки організації: відсоток, ручна чи автоматична, чи можна застосувати вибірково.</p>
+      </div>
+      <div class="card">
+        <span class="ep">/api/1/payment_types</span>
+        <h3>Типи оплат</h3>
+        <p>Готівка, картка, онлайн-оплата та інші типи з кодами й id, які потрібні інтеграції для передачі оплати в замовленні.</p>
       </div>
       <div class="card">
         <span class="ep">/api/1/reserve/available_restaurant_sections</span>
@@ -524,7 +532,10 @@
      `Copy the whole response or download it as a file. Separate JSON buttons show the raw organizations and menu list responses.`],
     // інші ендпоінти
     [`Інші ендпоінти`, `Other endpoints`],
-    [`Термінали, стоп-листи, знижки, столи`, `Terminal groups, stop lists, discounts, tables`],
+    [`Термінали, стоп-листи, знижки, оплати, столи`, `Terminal groups, stop lists, discounts, payments, tables`],
+    [`Типи оплат`, `Payment types`],
+    [`Готівка, картка, онлайн-оплата та інші типи з кодами й id, які потрібні інтеграції для передачі оплати в замовленні.`,
+     `Cash, card, online payment and other types, with the codes and ids an integration needs to pass a payment in an order.`],
     [`Під списком меню є розгортний блок «Інші ендпоінти». Обираєте пункт, клікаєте організацію, і відповідь Syrve відкривається тим самим деревом з пошуком.`,
      `Below the menu list there is a collapsible “Other endpoints” block. Pick an item, click an organization, and the Syrve response opens in the same searchable tree.`],
     [`Термінали (Branch id)`, `Terminal groups (Branch id)`],

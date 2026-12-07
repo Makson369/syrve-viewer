@@ -17,6 +17,7 @@
      - **Термінали (Branch id)** — `/api/1/terminal_groups` (з вимкненими);
      - **Стоп-листи** — `/api/1/stop_lists`;
      - **Знижки** — `/api/1/discounts`;
+     - **Типи оплат** — `/api/1/payment_types`;
      - **Столи (зали)** — `/api/1/reserve/available_restaurant_sections` (сервер спершу бере id груп терміналів організації і передає їх як `terminalGroupIds`).
 4. Клікнути на організацію → праворуч зʼявляються дані у вигляді JSON-дерева. Можна перемикати організації і джерела — дані перезавантажуються.
 5. У шапці — кількість елементів у кожному масиві верхнього рівня, `revision`, **кількість рядків** (як у Postman у форматі Pretty) і розмір відповіді.
@@ -42,7 +43,7 @@
 Браузер  →  /api/nomenclature   →  Syrve /api/1/nomenclature
 Браузер  →  /api/menus          →  Syrve /api/2/menu (без тіла)
 Браузер  →  /api/menu           →  Syrve /api/2/menu/by_id { externalMenuId, organizationIds: [id], version: 3 }
-Браузер  →  /api/extra          →  Syrve /api/1/terminal_groups | stop_lists | discounts | reserve/available_restaurant_sections
+Браузер  →  /api/extra          →  Syrve /api/1/terminal_groups | stop_lists | discounts | payment_types | reserve/available_restaurant_sections
 ```
 
 Усі запити після входу йдуть з тим самим токеном.
