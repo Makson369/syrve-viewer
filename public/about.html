@@ -230,6 +230,9 @@
   .lang button { background: none; border: 0; color: var(--ink-3); font: 600 12.5px var(--font-sans); padding: 6px 14px; cursor: pointer; }
   .lang button + button { border-left: 1px solid var(--rule-2); }
   .lang button.on { background: var(--accent); color: #fff; }
+  .eps { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+  .eps .ep { word-break: break-all; }
+  @media (max-width: 860px) { .eps { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
@@ -370,6 +373,36 @@
     </div>
   </section>
 
+  <section id="endpoints">
+    <div class="head">
+      <span class="kicker">Інші ендпоінти</span>
+      <h2>Термінали, стоп-листи, знижки, столи</h2>
+      <p class="sub">Під списком меню є розгортний блок «Інші ендпоінти». Обираєте пункт, клікаєте організацію, і відповідь Syrve відкривається тим самим деревом з пошуком.</p>
+    </div>
+    <div class="eps">
+      <div class="card">
+        <span class="ep">/api/1/terminal_groups</span>
+        <h3>Термінали (Branch id)</h3>
+        <p>Групи терміналів організації разом із вимкненими. Звідси беруть Branch id для інтеграцій.</p>
+      </div>
+      <div class="card">
+        <span class="ep">/api/1/stop_lists</span>
+        <h3>Стоп-листи</h3>
+        <p>Що зараз у стопі на кожному терміналі: id товару, артикул, залишок і коли додано.</p>
+      </div>
+      <div class="card">
+        <span class="ep">/api/1/discounts</span>
+        <h3>Знижки</h3>
+        <p>Усі знижки організації: відсоток, ручна чи автоматична, чи можна застосувати вибірково.</p>
+      </div>
+      <div class="card">
+        <span class="ep">/api/1/reserve/available_restaurant_sections</span>
+        <h3>Столи (зали)</h3>
+        <p>Зали й столи з номерами та кількістю місць. id терміналів сайт підставляє сам. Якщо в закладі немає резервування, Syrve поверне помилку.</p>
+      </div>
+    </div>
+  </section>
+
   <section id="errors">
     <div class="head">
       <span class="kicker">Перевірка ключа</span>
@@ -489,6 +522,23 @@
     [`JSON у один клік`, `JSON in one click`],
     [`Скопіювати всю відповідь або завантажити файлом. Окремі кнопки JSON показують сирі відповіді організацій і списку меню.`,
      `Copy the whole response or download it as a file. Separate JSON buttons show the raw organizations and menu list responses.`],
+    // інші ендпоінти
+    [`Інші ендпоінти`, `Other endpoints`],
+    [`Термінали, стоп-листи, знижки, столи`, `Terminal groups, stop lists, discounts, tables`],
+    [`Під списком меню є розгортний блок «Інші ендпоінти». Обираєте пункт, клікаєте організацію, і відповідь Syrve відкривається тим самим деревом з пошуком.`,
+     `Below the menu list there is a collapsible “Other endpoints” block. Pick an item, click an organization, and the Syrve response opens in the same searchable tree.`],
+    [`Термінали (Branch id)`, `Terminal groups (Branch id)`],
+    [`Групи терміналів організації разом із вимкненими. Звідси беруть Branch id для інтеграцій.`,
+     `The organization's terminal groups, disabled ones included. This is where integrations get the Branch id.`],
+    [`Стоп-листи`, `Stop lists`],
+    [`Що зараз у стопі на кожному терміналі: id товару, артикул, залишок і коли додано.`,
+     `What is currently stopped on each terminal: product id, SKU, balance and when it was added.`],
+    [`Знижки`, `Discounts`],
+    [`Усі знижки організації: відсоток, ручна чи автоматична, чи можна застосувати вибірково.`,
+     `All of the organization's discounts: percentage, manual or automatic, and whether they can be applied selectively.`],
+    [`Столи (зали)`, `Tables (sections)`],
+    [`Зали й столи з номерами та кількістю місць. id терміналів сайт підставляє сам. Якщо в закладі немає резервування, Syrve поверне помилку.`,
+     `Halls and tables with numbers and seat counts. The site fills in the terminal group ids itself. If the venue has no reservations module, Syrve returns an error.`],
     // перевірка ключа
     [`Перевірка ключа`, `Key check`],
     [`Видно, чи ключ живий`, `See whether a key works`],
