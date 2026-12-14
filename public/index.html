@@ -394,6 +394,7 @@
       nomenclature: 'Номенклатура', loadingMenus: 'Завантажую зовнішні меню…', extMenu: 'зовнішнє меню · id {id}',
       noMenus: 'Зовнішніх меню немає', menusRaw: 'Зовнішні меню (сира відповідь)',
       extraGroup: 'Інші ендпоінти', exTerminals: 'Термінали (Branch id)', exStopLists: 'Стоп-листи', exDiscounts: 'Знижки', exPaymentTypes: 'Типи оплат', exTables: 'Столи (зали)',
+      exTablesAll: 'Столи всіх організацій', exTablesAllSub: 'усі організації ключа · без вибору організації', allOrgs: 'Усі організації',
       gettingData: 'Отримую дані…',
       gettingMenu: 'Отримую меню…', gettingNom: 'Отримую номенклатуру…', mayTake: 'для великих закладів це може зайняти до хвилини',
       notJson: 'Відповідь не є коректним JSON', lines: 'рядків', size: 'розмір',
@@ -427,6 +428,7 @@
       nomenclature: 'Nomenclature', loadingMenus: 'Loading external menus…', extMenu: 'external menu · id {id}',
       noMenus: 'No external menus', menusRaw: 'External menus (raw response)',
       extraGroup: 'Other endpoints', exTerminals: 'Terminal groups (Branch id)', exStopLists: 'Stop lists', exDiscounts: 'Discounts', exPaymentTypes: 'Payment types', exTables: 'Tables (sections)',
+      exTablesAll: 'Tables of all organizations', exTablesAllSub: 'all organizations of the key · no organization needed', allOrgs: 'All organizations',
       gettingData: 'Loading data…',
       gettingMenu: 'Loading menu…', gettingNom: 'Loading nomenclature…', mayTake: 'for large venues this can take up to a minute',
       notJson: 'The response is not valid JSON', lines: 'lines', size: 'size',
@@ -693,7 +695,12 @@
       copy.addEventListener('click', (e) => { e.stopPropagation(); copyText(org.id, t('idCopied')); });
       idLine.appendChild(copy);
       item.appendChild(idLine);
-      item.addEventListener('click', () => { state.activeOrg = org; loadSelected(); });
+      item.addEventListener('click', () => {
+        state.activeOrg = org;
+        // Клік на організацію в режимі «Столи всіх організацій» → столи саме цієї організації
+        if (isAllOrgs(state.source)) { state.source = { type: 'extra', id: 'tables', key: 'exTables' }; renderSources(false); }
+        loadSelected();
+      });
       box.appendChild(item);
     }
   }
@@ -752,7 +759,10 @@
     { kind: 'discounts', key: 'exDiscounts', path: '/api/1/discounts' },
     { kind: 'paymentTypes', key: 'exPaymentTypes', path: '/api/1/payment_types' },
     { kind: 'tables', key: 'exTables', path: '/api/1/reserve/available_restaurant_sections' },
+    { kind: 'tablesAll', key: 'exTablesAll', subKey: 'exTablesAllSub', allOrgs: true },
   ];
+  // Джерела, яким не потрібна обрана організація (працюють по всіх організаціях ключа)
+  const isAllOrgs = (src) => src.type === 'extra' && src.allOrgs;
   const EXTRAS_OPEN_KEY = 'syrve-viewer:extrasOpen';
   const sourceLabel = (src) => (src.type === 'menu' ? src.name : src.type === 'extra' ? t(src.key) : t('nomenclature'));
 
@@ -784,7 +794,7 @@
     det.open = open || state.source.type === 'extra';
     det.appendChild(el('summary', '', t('extraGroup')));
     det.addEventListener('toggle', () => { try { localStorage.setItem(EXTRAS_OPEN_KEY, det.open ? '1' : '0'); } catch {} });
-    for (const x of EXTRAS) add(det, { type: 'extra', id: x.kind, key: x.key }, t(x.key), x.path);
+    for (const x of EXTRAS) add(det, { type: 'extra', id: x.kind, key: x.key, allOrgs: !!x.allOrgs }, t(x.key), x.path || t(x.subKey));
     box.appendChild(det);
   }
 
@@ -801,6 +811,7 @@
     const org = state.activeOrg;
     const src = state.source;
     const seq = ++state.requestSeq;
+    if (isAllOrgs(src)) return loadAllOrgs(src, seq);
     if (!org) {
       setActiveOrg(null);
       setViewerEnabled(false);
@@ -836,6 +847,32 @@
         : isExtra ? `${src.id}_${safe(orgName)}.json`
         : `nomenclature_${safe(orgName)}.json`;
       showJson(raw, titleFn, fileName);
+    } catch (err) {
+      if (seq !== state.requestSeq) return;
+      $('tree').innerHTML = '';
+      const box = el('div', 'error');
+      renderError(box, err);
+      $('tree').appendChild(box);
+    }
+  }
+
+  // Столи всіх організацій: організацію обирати не потрібно
+  async function loadAllOrgs(src, seq) {
+    setActiveOrg(null);
+    setViewerEnabled(false);
+    const titleFn = () => `${sourceLabel(src)} (${state.orgs.length})`;
+    setTitle(titleFn, false);
+    state.data = null;
+    $('chips').innerHTML = '';
+    $('results').classList.add('hidden');
+    $('tree').innerHTML = '<div class="loading"><span class="spinner"></span></div>';
+    $('tree').firstChild.append(t('gettingData'));
+    try {
+      const organizations = state.orgs.map((o) => ({ id: o.id, name: o.name || null }));
+      const raw = await api('/api/extra', { ...state.auth, kind: src.id, organizations });
+      if (seq !== state.requestSeq) return;
+      showJson(raw, titleFn, 'tables_all_organizations.json');
+      expandToDepth(state.root, 3); // одразу видно організації та їхні термінали
     } catch (err) {
       if (seq !== state.requestSeq) return;
       $('tree').innerHTML = '';

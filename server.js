@@ -204,6 +204,56 @@ function requireString(value, name) {
   return value.trim();
 }
 
+// Столи всіх організацій: термінали всіх організацій → зали по всіх терміналах,
+// а результат згрупований «організація → група терміналів → зали», щоб було видно, де яка зона.
+async function tablesForAllOrganizations(orgs, token) {
+  const organizationIds = orgs.map((o) => o.id);
+  const tg = JSON.parse(await syrvePost('/terminal_groups', { organizationIds, includeDisabled: true }, token));
+  const groups = [];
+  const seen = new Set();
+  for (const [list, inSleep] of [[tg.terminalGroups, false], [tg.terminalGroupsInSleep, true]]) {
+    for (const g of list || []) {
+      for (const t of g.items || []) {
+        if (!t.id || seen.has(t.id)) continue;
+        seen.add(t.id);
+        groups.push({ id: t.id, name: t.name, organizationId: t.organizationId || g.organizationId, inSleep });
+      }
+    }
+  }
+  if (!groups.length) throw new SyrveError(404, 'У цих організацій немає груп терміналів');
+
+  const rs = JSON.parse(await syrvePost('/reserve/available_restaurant_sections',
+    { terminalGroupIds: groups.map((t) => t.id), returnSchema: false }, token));
+  const sections = rs.restaurantSections || [];
+  const known = new Set(groups.map((t) => t.id));
+
+  return JSON.stringify({
+    summary: {
+      organizations: orgs.length,
+      terminalGroups: groups.length,
+      restaurantSections: sections.length,
+      tables: sections.reduce((n, s) => n + (s.tables || []).length, 0),
+    },
+    organizations: orgs.map((o) => {
+      const tgs = groups.filter((t) => t.organizationId === o.id).map((t) => ({
+        id: t.id,
+        name: t.name,
+        inSleep: t.inSleep,
+        restaurantSections: sections.filter((s) => s.terminalGroupId === t.id),
+      }));
+      return {
+        organizationId: o.id,
+        name: o.name,
+        restaurantSectionsCount: tgs.reduce((n, t) => n + t.restaurantSections.length, 0),
+        terminalGroups: tgs,
+      };
+    }),
+    // Зали, у яких terminalGroupId не збігся з жодною групою з запиту (на випадок нестандартних налаштувань)
+    unmatchedRestaurantSections: sections.filter((s) => !known.has(s.terminalGroupId)),
+    revision: rs.revision,
+  });
+}
+
 const routes = {
   // Що сторінка може показати у виборі застосунку v2. clientSecret назовні не віддається.
   'GET /api/config': async () => {
@@ -251,9 +301,17 @@ const routes = {
     return withToken(auth, (token) => syrvePost('/menu/by_id', payload, token, SYRVE_API_2));
   },
 
-  // Додаткові ендпоінти для однієї організації: термінали, стоп-листи, знижки, типи оплат, столи
+  // Додаткові ендпоінти для однієї організації: термінали, стоп-листи, знижки, типи оплат, столи.
+  // kind=tablesAll — столи всіх організацій ключа одразу (organizations: [{ id, name }]).
   'POST /api/extra': async (body) => {
     const auth = readAuth(body);
+    if (String(body.kind || '') === 'tablesAll') {
+      const orgs = (Array.isArray(body.organizations) ? body.organizations : [])
+        .filter((o) => o && typeof o.id === 'string' && o.id.trim())
+        .map((o) => ({ id: o.id.trim(), name: typeof o.name === 'string' ? o.name : null }));
+      if (!orgs.length) throw new SyrveError(400, 'Не передано список організацій');
+      return withToken(auth, (token) => tablesForAllOrganizations(orgs, token));
+    }
     const organizationId = requireString(body.organizationId, 'organizationId');
     const organizationIds = [organizationId];
     const kind = String(body.kind || '');
