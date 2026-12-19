@@ -115,9 +115,12 @@
   .sources { margin-top: 6px; display: flex; flex-direction: column; gap: 2px; max-height: 40vh; overflow: auto; min-height: 0; flex: 1 1 auto; }
   /* Блок «Що показати» стискається першим, щоб список організацій лишався видимим */
   #sourcesBox:not(.hidden) { display: flex; flex-direction: column; flex: 0 1 auto; min-height: 150px; }
-  .side .orgs { min-height: 170px; }
+  .side .orgs { min-height: 120px; }
+  .side { overflow-y: auto; } /* на низьких екранах панель прокручується, а не обрізається */
+  .side > .side-foot, .side > .orgs-head, .side > .panel-head:first-child { flex-shrink: 0; }
   .sources .org { padding: 6px 10px; }
-  .sources .org .id { font-size: 11px; }
+  .sources .org .id { font-size: 11px; overflow-wrap: anywhere; }
+  .ep-path { font-family: var(--mono); font-size: 11px; font-weight: 400; color: var(--muted); }
   .sources details.extras { margin-top: 6px; border-top: 1px solid var(--border); padding-top: 6px; }
   .sources details.extras > summary {
     cursor: pointer; list-style: none; padding: 6px 10px; border-radius: 10px;
@@ -264,7 +267,7 @@
         <a class="about-link" href="/about" data-i18n="about">Що це і як користуватися →</a>
       </div>
       <form id="loginForm">
-        <label class="field" for="apiLogin" id="apiLoginLabel">apiLogin</label>
+        <label class="field" for="apiLogin"><span id="apiLoginLabel">apiLogin</span> <span class="ep-path" id="tokenPath">/api/1/access_token</span></label>
         <input type="text" id="apiLogin" list="loginHistory" autocomplete="off" spellcheck="false" placeholder="Вставте apiLogin">
         <datalist id="loginHistory"></datalist>
         <div class="v2-fields hidden" id="v2Fields">
@@ -299,7 +302,7 @@
       <div id="menusError" class="error hidden"></div>
     </div>
     <div class="panel-head orgs-head hidden" id="orgsHead">
-      <h2 id="orgsTitle">Організації</h2>
+      <div><h2 id="orgsTitle">Організації</h2><span class="ep-path">/api/1/organizations</span></div>
       <button class="small" id="orgsJsonBtn" title="Показати сиру відповідь /organizations" data-i18n-title="orgsJsonTitle">JSON</button>
     </div>
     <div class="orgs" id="orgs">
@@ -568,6 +571,7 @@
     for (const b of document.querySelectorAll('#authSeg button')) b.classList.toggle('active', b.dataset.mode === state.mode);
     $('v2Fields').classList.toggle('hidden', !v2);
     $('apiLoginLabel').textContent = v2 ? 'apiKey' : 'apiLogin';
+    $('tokenPath').textContent = v2 ? '/api/v2/access_token' : '/api/1/access_token';
     $('apiLogin').placeholder = v2 ? t('phKey') : t('phLogin');
     $('loginError').classList.add('hidden');
     $('loginOk').classList.add('hidden');
@@ -759,7 +763,7 @@
     { kind: 'discounts', key: 'exDiscounts', path: '/api/1/discounts' },
     { kind: 'paymentTypes', key: 'exPaymentTypes', path: '/api/1/payment_types' },
     { kind: 'tables', key: 'exTables', path: '/api/1/reserve/available_restaurant_sections' },
-    { kind: 'tablesAll', key: 'exTablesAll', subKey: 'exTablesAllSub', allOrgs: true },
+    { kind: 'tablesAll', key: 'exTablesAll', path: '/api/1/reserve/available_restaurant_sections', noteKey: 'exTablesAllSub', allOrgs: true },
   ];
   // Джерела, яким не потрібна обрана організація (працюють по всіх організаціях ключа)
   const isAllOrgs = (src) => src.type === 'extra' && src.allOrgs;
@@ -769,12 +773,13 @@
   function renderSources(loading) {
     const box = $('sources');
     box.innerHTML = '';
-    const add = (parent, source, title, sub) => {
+    const add = (parent, source, title, sub, note) => {
       const item = el('div', 'org');
       const active = state.source.type === source.type && state.source.id === source.id;
       item.classList.toggle('active', active);
       item.appendChild(el('div', 'name', title));
       if (sub) item.appendChild(el('div', 'id', sub));
+      if (note) item.appendChild(el('div', 'id', note));
       item.addEventListener('click', () => { state.source = source; renderSources(false); loadSelected(); });
       parent.appendChild(item);
     };
@@ -782,7 +787,7 @@
     if (loading) {
       box.appendChild(el('div', 'muted', t('loadingMenus')));
     } else {
-      for (const m of state.menus) add(box, { type: 'menu', id: String(m.id), name: m.name }, m.name || t('noName'), t('extMenu', { id: m.id }));
+      for (const m of state.menus) add(box, { type: 'menu', id: String(m.id), name: m.name }, m.name || t('noName'), '/api/2/menu/by_id', t('extMenu', { id: m.id }));
       if (!state.menus.length && $('menusError').classList.contains('hidden')) {
         box.appendChild(el('div', 'muted', t('noMenus')));
       }
@@ -794,7 +799,7 @@
     det.open = open || state.source.type === 'extra';
     det.appendChild(el('summary', '', t('extraGroup')));
     det.addEventListener('toggle', () => { try { localStorage.setItem(EXTRAS_OPEN_KEY, det.open ? '1' : '0'); } catch {} });
-    for (const x of EXTRAS) add(det, { type: 'extra', id: x.kind, key: x.key, allOrgs: !!x.allOrgs }, t(x.key), x.path || t(x.subKey));
+    for (const x of EXTRAS) add(det, { type: 'extra', id: x.kind, key: x.key, allOrgs: !!x.allOrgs }, t(x.key), x.path, x.noteKey && t(x.noteKey));
     box.appendChild(det);
   }
 
