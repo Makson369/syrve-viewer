@@ -37,6 +37,14 @@
 | 429 | Забагато запитів — спробуйте трохи пізніше |
 | 5xx | Syrve тимчасово недоступний |
 
+## Кнопка в Choice Admin
+
+`syrve-menu-button.user.js` — скрипт для Tampermonkey. На сторінці `/admin/features/pos` з провайдером Syrve додає в рядок «Use plugin» кнопку **Syrve Menu ↗**: вона відкриває сайт з уже вписаним ключем (поле «Auth code») і одразу отримує організації.
+
+Встановити: https://raw.githubusercontent.com/Makson369/syrve-viewer/main/syrve-menu-button.user.js (потрібне розширення Tampermonkey; оновлюється автоматично, якщо підняти `@version`).
+
+Ключ не потрапляє в URL: він передається через сховище Tampermonkey і видаляється одразу після відкриття сайту.
+
 ## Як влаштовано
 
 ```
