@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Choice Admin → Syrve Menu
 // @namespace    http://tampermonkey.net/
-// @version      1.0
+// @version      1.1
 // @description  Кнопка в налаштуваннях POS (provider Syrve): відкриває Syrve Menu з уже вписаним ключем закладу.
 // @author       Dolonin
 // @match        *://*/admin*
@@ -69,20 +69,42 @@
         GM_openInTab(`${VIEWER}/#handoff=${code}`, { active: true, setParent: true });
     }
 
-    function makeButton(block) {
-        const wrap = document.createElement('div');
-        wrap.setAttribute('data-syrve-menu', '1');
-        wrap.style.cssText = 'display:flex;align-items:center;';
+    const ICON = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M10 5H6C4.9 5 4 5.9 4 7V18C4 19.1 4.9 20 6 20H17C18.1 20 19 19.1 19 18V14M14 4H20V10M20 4L11 13" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>';
+
+    // Копія рідної кнопки адмінки («Menu», «Areas»…): ті самі класи, тож вигляд і наведення 1:1
+    function nativeButton(block) {
+        const sample = block.querySelector('[class*="ButtonsRow-"] button[class*="Button_module_button"]');
+        const b = sample?.cloneNode(true);
+        const label = b?.querySelector('[class*="Button_module_label"]');
+        if (!label) return null;
+        label.textContent = 'Syrve Menu';
+        const icon = b.querySelector('svg');
+        if (icon) icon.outerHTML = ICON;
+        b.disabled = false;
+        b.removeAttribute('id');
+        return b;
+    }
+
+    // Запасний вигляд, якщо розмітка кнопок в адмінці зміниться
+    function plainButton() {
         const b = document.createElement('button');
-        b.type = 'button';
         b.textContent = 'Syrve Menu ↗';
+        b.style.cssText = 'padding:14px 18px;border:2px solid #e5e6e8;border-radius:10px;background:#fff;color:#222;font:600 16px/1.4 Inter,sans-serif;cursor:pointer;white-space:nowrap;';
+        return b;
+    }
+
+    function makeButton(block, row) {
+        const wrap = document.createElement('div');
+        wrap.className = row.querySelector('[class*="Col6-"]')?.className || ''; // відступи колонки, як у сусідніх полів
+        wrap.setAttribute('data-syrve-menu', '1');
+        wrap.style.cssText = 'display:flex;align-items:flex-end;';
+        const b = nativeButton(block) || plainButton();
+        b.type = 'button';
         b.title = 'Відкрити Syrve Menu з ключем цього закладу';
-        b.style.cssText = 'padding:9px 18px;border:0;border-radius:999px;background:#FF5A2B;color:#fff;font:600 14px/1.4 sans-serif;cursor:pointer;white-space:nowrap;';
         b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); openViewer(block); });
         wrap.appendChild(b);
         return wrap;
     }
-
     function scan() {
         if (!location.pathname.startsWith(ADMIN_PATH)) return;
         document.querySelectorAll('input[name="authCode"]').forEach((input) => {
@@ -91,7 +113,8 @@
             const existing = block.el.querySelector('[data-syrve-menu]');
             if (block.provider !== 'syrve') { existing?.remove(); return; } // обрали іншу POS-систему
             if (existing) return;
-            findRow(block.el, input)?.appendChild(makeButton(block.el));
+            const row = findRow(block.el, input);
+            if (row) row.appendChild(makeButton(block.el, row));
         });
     }
 
